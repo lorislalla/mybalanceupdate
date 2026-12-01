@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, ElementRef, inject, signal, computed, effect } from '@angular/core'
+import { Component, ChangeDetectionStrategy, ElementRef, Injector, afterNextRender, inject, signal, computed, effect } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { FormsModule } from '@angular/forms'
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop'
@@ -18,6 +18,7 @@ import { calculatorItems, storedCalculatorItems } from './calculator-items'
 export class CalculatorComponent {
   private storageService = inject(StorageService)
   private element = inject<ElementRef<HTMLElement>>(ElementRef)
+  private injector = inject(Injector)
 
   // Stato locale per il form di aggiunta
   newDescription = signal('')
@@ -74,7 +75,14 @@ export class CalculatorComponent {
     this.newDescription.set(item.description)
     this.newAmount.set(item.amount)
     this.newColor.set(item.color || '#6366f1')
-    this.element.nativeElement.querySelector<HTMLInputElement>('#new-calculator-description')?.focus()
+    afterNextRender(() => {
+      // NgModel scrive l'importo nel campo in una microtask dopo il render.
+      queueMicrotask(() => {
+        const input = this.element.nativeElement.querySelector<HTMLInputElement>('#new-calculator-amount')
+        input?.focus()
+        input?.select()
+      })
+    }, { injector: this.injector })
   }
 
   cancelEdit() {
